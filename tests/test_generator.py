@@ -172,9 +172,13 @@ class StoreTests(unittest.TestCase):
     def test_package_validates(self):
         self.assertEqual(validate.check(self.tmp / f"{store.NAME}.zip"), [])
 
-    def test_missing_message_is_an_error(self):
-        lc.write_dir({**self.built, "_locales/en/messages.json": b"{}"}, self.tmp / "broken")
-        self.assertTrue(validate.check(self.tmp / "broken"))
+    def test_bad_messages_are_errors(self):
+        long = json.dumps({"description": {"message": "x" * 133}}).encode()
+        for i, (locale, data) in enumerate([("en", b"{}"), ("en", b"null"), ("en", b'{"name": {}}'),
+                                            ("de", b"{"), ("de", long)]):
+            folder = self.tmp / f"broken{i}"
+            lc.write_dir({**self.built, f"_locales/{locale}/messages.json": data}, folder)
+            self.assertTrue(validate.check(folder), (locale, data))
 
     def test_texts_fit_the_store_limits(self):
         for texts in store.TEXTS.values():

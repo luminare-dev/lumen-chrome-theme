@@ -133,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         slug = p.name.removeprefix("lumen-").rsplit("-", 1)[0]
         return (order.index(slug) if slug in order else len(order), slug, p.name.endswith("-light"))
 
-    folders = sorted((p for p in dist.iterdir() if (p / "manifest.json").is_file()), key=key)
+    folders = sorted((p for p in dist.iterdir()  # the store package shows a theme that is here already
+                      if (p / "manifest.json").is_file() and not p.name.endswith("-store")), key=key)
     if not folders:
         print(f"no theme folders in {dist}", file=sys.stderr)
         return 1

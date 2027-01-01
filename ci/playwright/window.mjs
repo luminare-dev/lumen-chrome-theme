@@ -31,8 +31,11 @@ try {
     const tab = context.pages()[0] ?? (await context.newPage());
     await tab.goto("chrome://new-tab-page/", { waitUntil: "load" });
     const page = await context.newPage();
-    await page.goto("https://luminare.tech/open-source/lumen-chrome-theme/", { waitUntil: "load" });
-    await shoot(page, "window-page.png");
+    const online = await page
+        .goto("https://luminare.tech/open-source/lumen-chrome-theme/", { waitUntil: "load", timeout: 20000 })
+        .then((answer) => answer?.ok() ?? false, () => false);
+    if (online) await shoot(page, "window-page.png");
+    else console.log("::warning::the project page did not load; window-page.png is skipped");
     await shoot(tab, "window-new-tab.png");
 } finally {
     await context.close();

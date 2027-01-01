@@ -59,7 +59,8 @@ CONTRAST_PAIRS = [
     ("toolbar_button_icon", "toolbar", 3.0), ("tab_background_text_incognito", "frame_incognito", 4.5),
 ]
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
-MESSAGE = re.compile(r"__MSG_(\w+)__")
+MESSAGE = re.compile(r"__MSG_(\w+?)__")
+LIMITS = {"name": 75, "description": 132}
 
 
 class Package:
@@ -78,6 +79,11 @@ class Package:
         f = self.path / rel
         return f.read_bytes() if f.is_file() else None
 
+    def locales(self) -> list[str]:
+        names = (self.zip.namelist() if self.zip
+                 else [f.relative_to(self.path).as_posix() for f in self.path.glob("_locales/*/*")])
+        return sorted({n.split("/")[1] for n in names if n.startswith("_locales/") and n.count("/") > 1})
+
 
 def _is_colour(v: object) -> bool:
     return (isinstance(v, list) and len(v) in (3, 4) and all(isinstance(c, int) and not isinstance(c, bool)
@@ -85,22 +91,39 @@ def _is_colour(v: object) -> bool:
             and (len(v) == 3 or isinstance(v[3], (int, float)) and 0 <= v[3] <= 1))
 
 
+def _messages(pkg: Package, locale: str) -> dict[str, str] | None:
+    """The texts of one locale, or None when the file is missing or malformed."""
+    try:
+        doc = json.loads(pkg.read(f"_locales/{locale}/messages.json") or b"")
+        texts = {key: entry["message"] for key, entry in doc.items()}
+    except (ValueError, AttributeError, KeyError, TypeError):
+        return None
+    return texts if all(isinstance(text, str) for text in texts.values()) else None
+
+
 def _localize(pkg: Package, m: dict) -> list[str]:
-    """Put the default locale's texts into the manifest, the way the browser does."""
-    locale = m.get("default_locale")
-    messages = {}
-    if locale is not None:
-        try:
-            messages = json.loads(pkg.read(f"_locales/{locale}/messages.json") or b"")
-        except ValueError:
-            return [f"_locales/{locale}/messages.json is missing or not JSON"]
+    """Put the default locale's texts into the manifest and check the length in every locale."""
+    default = m.get("default_locale")
+    locales = pkg.locales()
+    if default is None:
+        return ["_locales needs a default_locale"] if locales else []
     errors = []
-    for field in ("name", "description"):
-        found = MESSAGE.fullmatch(str(m.get(field, "")))
-        if found and found[1] not in messages:
-            errors.append(f"{field}: no message {found[1]!r} in the default locale")
-        elif found:
-            m[field] = messages[found[1]]["message"]
+    texts = {locale: _messages(pkg, locale) for locale in {default, *locales}}
+    for locale in sorted(loc for loc, found in texts.items() if found is None):
+        errors.append(f"_locales/{locale}/messages.json is missing or malformed")
+    base = texts[default] or {}
+    source = {field: str(m.get(field, "")) for field in LIMITS}
+    for field, limit in LIMITS.items():
+        for key in MESSAGE.findall(source[field]):
+            if key not in base:
+                errors.append(f"{field}: no message {key!r} in the default locale")
+        for locale, found in sorted(texts.items()):
+            merged = {**base, **(found or {})}
+            text = MESSAGE.sub(lambda hit: merged.get(hit[1], hit[0]), source[field])
+            if locale == default:
+                m[field] = text
+            elif len(text) > limit:
+                errors.append(f"{field} is longer than {limit} characters in {locale}")
     return errors
 
 
