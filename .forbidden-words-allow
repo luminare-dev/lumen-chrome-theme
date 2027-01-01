@@ -10,3 +10,5 @@ scripts/set_byline.py | placeholder | prints the names of the placeholders to fi
 LICENSE | sell | the licence grants the right to "sell copies" of the software
 @name | chrome | descriptive use: the product is the Lumen Chrome theme, a theme for the Chrome browser (repository name and README title), like registry names such as ansible-collection-<name>
 docs/install.md | Web Store | names the browser's own extension gallery as a future install route for the free themes; nothing is sold
+.github/workflows/themes.yml | Web Store | names the browser's own extension gallery in a build step; the theme is free
+generator/store.py | Web Store | names the browser's own extension gallery the package is built for; the theme is free
