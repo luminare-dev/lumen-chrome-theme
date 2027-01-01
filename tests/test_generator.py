@@ -181,12 +181,13 @@ class StoreTests(unittest.TestCase):
             self.assertLessEqual(len(texts["name"]), 75)
             self.assertLessEqual(len(texts["description"]), 132)
 
-    def test_only_texts_and_the_large_icon_differ(self):
-        tokens, _ = lc.normalize(json.loads((lc.PRESETS / "luminare.json").read_text(encoding="utf-8")))
+    def test_only_texts_icons_and_the_new_tab_image_differ(self):
+        tokens, _ = lc.normalize(json.loads((lc.PRESETS / "aurora.json").read_text(encoding="utf-8")))
         plain = lc.build_files(tokens, "dark", lc.read_version())
         changed = {k for k, data in self.built.items() if data != plain.get(k)}
-        self.assertEqual(changed, {"manifest.json", "icons/icon128.png",
-                                   "_locales/en/messages.json", "_locales/de/messages.json"})
+        self.assertEqual(changed, {"manifest.json", "images/ntp_background.png",
+                                   "_locales/en/messages.json", "_locales/de/messages.json",
+                                   *(f"icons/icon{s}.png" for s in lc.ICON_SIZES)})
 
 
 class CustomizerTests(unittest.TestCase):

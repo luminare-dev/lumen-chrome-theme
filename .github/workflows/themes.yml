@@ -57,7 +57,7 @@ jobs:
       - name: Chrome Web Store package
         run: |
           python3 generator/store.py --out dist
-          python3 generator/validate.py dist/lumen-luminare-dark-store dist/lumen-luminare-dark-store.zip
+          python3 generator/validate.py dist/lumen-aurora-dark-store dist/lumen-aurora-dark-store.zip
 
       - name: Keep the themes
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,7 +121,7 @@ jobs:
           command -v import >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null
           cd ci/playwright
           xvfb-run -a -s "-screen 0 1280x800x24" \
-            node window.mjs "$GITHUB_WORKSPACE/dist/lumen-luminare-dark-store" "$GITHUB_WORKSPACE/ntp"
+            node window.mjs "$GITHUB_WORKSPACE/dist/lumen-aurora-dark-store" "$GITHUB_WORKSPACE/ntp"
 
       - name: Keep the screenshots
         if: always()

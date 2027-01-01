@@ -327,8 +327,8 @@ def ntp_image(tokens: dict, mode: str, pattern: str = "dots", size: tuple[int, i
     return png.encode(w, h, rows)
 
 
-def icon_rows(tokens: dict, mode: str, size: int) -> list[bytes]:
-    """The theme icon as RGBA rows: a rounded square with the accent gradient and a ring (no logo)."""
+def icon_image(tokens: dict, mode: str, size: int) -> bytes:
+    """The theme icon: a rounded square with the accent gradient and a light ring (no logo)."""
     p = {k: rgb(v) for k, v in tokens["color"][mode].items()}
     a, b, fg = p["accent"], p["accentSecondary"], p["accentContrast"]
     ss = 4
@@ -358,11 +358,7 @@ def icon_rows(tokens: dict, mode: str, size: int) -> list[bytes]:
             colour = mix(fill, fg, ring / cover) if cover else (0, 0, 0)
             row += bytes(colour) + bytes([round(255 * cover / n)])
         rows.append(bytes(row))
-    return rows
-
-
-def icon_image(tokens: dict, mode: str, size: int) -> bytes:
-    return png.encode(size, size, icon_rows(tokens, mode, size), alpha=True)
+    return png.encode(size, size, rows, alpha=True)
 
 
 # ------------------------------------------------------------------------------------------
