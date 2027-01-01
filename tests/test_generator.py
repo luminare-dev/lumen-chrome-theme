@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from generator import embed, png, validate  # noqa: E402
+from generator import embed, png, store, validate  # noqa: E402
 from generator import lumen_chrome as lc  # noqa: E402
 
 SMALL = (320, 180)
@@ -158,6 +158,35 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertTrue((out / "manifest.json").is_file())
         self.assertTrue((out / "lumen-aurora-light.zip").is_file())
+
+
+class StoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, cls.tmp)
+        store.main(["--out", str(cls.tmp)])
+        with zipfile.ZipFile(cls.tmp / f"{store.NAME}.zip") as z:
+            cls.built = {name: z.read(name) for name in z.namelist()}
+
+    def test_package_validates(self):
+        self.assertEqual(validate.check(self.tmp / f"{store.NAME}.zip"), [])
+
+    def test_missing_message_is_an_error(self):
+        lc.write_dir({**self.built, "_locales/en/messages.json": b"{}"}, self.tmp / "broken")
+        self.assertTrue(validate.check(self.tmp / "broken"))
+
+    def test_texts_fit_the_store_limits(self):
+        for texts in store.TEXTS.values():
+            self.assertLessEqual(len(texts["name"]), 75)
+            self.assertLessEqual(len(texts["description"]), 132)
+
+    def test_only_texts_and_the_large_icon_differ(self):
+        tokens, _ = lc.normalize(json.loads((lc.PRESETS / "luminare.json").read_text(encoding="utf-8")))
+        plain = lc.build_files(tokens, "dark", lc.read_version())
+        changed = {k for k, data in self.built.items() if data != plain.get(k)}
+        self.assertEqual(changed, {"manifest.json", "icons/icon128.png",
+                                   "_locales/en/messages.json", "_locales/de/messages.json"})
 
 
 class CustomizerTests(unittest.TestCase):

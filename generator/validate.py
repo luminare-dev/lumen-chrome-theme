@@ -13,6 +13,7 @@ Standard library only.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -50,7 +51,7 @@ PROPERTY_VALUES = {
     "ntp_logo_alternate": {0, 1},
 }
 TOP_KEYS = {"manifest_version", "name", "version", "description", "icons", "theme", "update_url",
-            "minimum_chrome_version", "key"}
+            "minimum_chrome_version", "key", "default_locale"}
 CONTRAST_PAIRS = [
     ("tab_text", "toolbar", 4.5), ("toolbar_text", "toolbar", 4.5), ("bookmark_text", "toolbar", 4.5),
     ("tab_background_text", "frame", 4.5), ("omnibox_text", "omnibox_background", 4.5),
@@ -58,6 +59,7 @@ CONTRAST_PAIRS = [
     ("toolbar_button_icon", "toolbar", 3.0), ("tab_background_text_incognito", "frame_incognito", 4.5),
 ]
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
+MESSAGE = re.compile(r"__MSG_(\w+)__")
 
 
 class Package:
@@ -83,6 +85,25 @@ def _is_colour(v: object) -> bool:
             and (len(v) == 3 or isinstance(v[3], (int, float)) and 0 <= v[3] <= 1))
 
 
+def _localize(pkg: Package, m: dict) -> list[str]:
+    """Put the default locale's texts into the manifest, the way the browser does."""
+    locale = m.get("default_locale")
+    messages = {}
+    if locale is not None:
+        try:
+            messages = json.loads(pkg.read(f"_locales/{locale}/messages.json") or b"")
+        except ValueError:
+            return [f"_locales/{locale}/messages.json is missing or not JSON"]
+    errors = []
+    for field in ("name", "description"):
+        found = MESSAGE.fullmatch(str(m.get(field, "")))
+        if found and found[1] not in messages:
+            errors.append(f"{field}: no message {found[1]!r} in the default locale")
+        elif found:
+            m[field] = messages[found[1]]["message"]
+    return errors
+
+
 def check(path: Path) -> list[str]:
     errors: list[str] = []
     pkg = Package(path)
@@ -93,6 +114,7 @@ def check(path: Path) -> list[str]:
         m = json.loads(raw)
     except ValueError as exc:
         return [f"manifest.json is not JSON: {exc}"]
+    errors += _localize(pkg, m)
     for k in m:
         if k not in TOP_KEYS:
             errors.append(f"unknown top-level key {k!r} (a theme may not carry code or permissions)")
