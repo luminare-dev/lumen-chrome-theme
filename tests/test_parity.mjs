@@ -23,11 +23,9 @@ for (const [name, doc] of Object.entries(py.cases)) {
         console.error(`${name}: problems differ\n  js: ${res.problems}\n  py: ${py.problems[name]}`);
     }
     for (const mode of ["dark", "light"]) {
-      for (const pattern of ["dots", "none"]) {
-        if (LC.defaultNtpImage(mode, pattern, res.tokens) !== py.defaults[`${name}/${mode}/${pattern}`]) {
-            failed++;
-            console.error(`${name}/${mode}/${pattern}: default new tab image differs`);
-        }
+      if (LC.defaultNtpImage(mode, res.tokens) !== py.defaults[`${name}/${mode}`]) {
+          failed++;
+          console.error(`${name}/${mode}: default new tab image differs`);
       }
       for (const image of [1, 0]) {
         const js = LC.manifestText(res.tokens, mode, "1.2.3", Boolean(image));

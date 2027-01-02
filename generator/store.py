@@ -3,10 +3,8 @@
 
     python3 generator/store.py --out dist       # dist/lumen-aurora-dark-store(.zip)
 
-It differs from the normal package in these files: the new tab image has no dots, the icons come
-from store-icon/ (icon.svg is the source; the 128 px file has the 16 px clear border the store
-asks for), and the manifest takes its name and description from _locales (English and German,
-so the store offers a listing in both). Standard library only.
+It differs from the normal package in its texts: the manifest takes its name and description from
+_locales (English and German, so the store offers a listing in both). Standard library only.
 """
 
 from __future__ import annotations
@@ -22,7 +20,7 @@ if __package__ in (None, ""):
 else:
     from . import lumen_chrome as lc
 
-PRESET, MODE, PATTERN = "aurora", "dark", "none"
+PRESET, MODE = "aurora", "dark"
 NAME = f"lumen-{PRESET}-{MODE}-store"
 TEXTS = {
     "en": {
@@ -34,21 +32,18 @@ TEXTS = {
         "description": "Dunkelviolettes Design mit weichem Licht in Violett und Mint auf der Seite „Neuer Tab“.",
     },
 }
-ICONS = Path(__file__).resolve().parent / "store-icon"
 
 
 def build_files(version: str) -> dict[str, bytes]:
     tokens, problems = lc.normalize(json.loads((lc.PRESETS / f"{PRESET}.json").read_text(encoding="utf-8")))
     if problems:
         raise ValueError(f"presets/{PRESET}.json: invalid {', '.join(problems)}")
-    files = lc.build_files(tokens, MODE, version, PATTERN)
+    files = lc.build_files(tokens, MODE, version)
     manifest = json.loads(files["manifest.json"])
     manifest["name"] = "__MSG_name__"
     manifest["description"] = "__MSG_description__"
     manifest["default_locale"] = "en"
     files["manifest.json"] = lc.manifest_bytes(manifest)
-    for size in lc.ICON_SIZES:
-        files[f"icons/icon{size}.png"] = (ICONS / f"icon{size}.png").read_bytes()
     for locale, texts in TEXTS.items():
         messages = {key: {"message": text} for key, text in texts.items()}
         files[f"_locales/{locale}/messages.json"] = (
