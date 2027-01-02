@@ -41,7 +41,7 @@ out, with the contrast checked on the way.
 - Four presets in two modes each: Luminare, Graphite, Aurora and High contrast, dark and light
   (eight themes). Incognito windows use the preset's dark palette in both.
 - Every theme colours the frame, tabs, toolbar, address field, bookmarks bar and the new tab page.
-  Dark themes get a soft accent light and a dot grid on the new tab page; light themes keep a
+  Dark themes get a soft accent light on the new tab page; light themes keep a
   plain background, because Chrome draws a white logo on any new tab image.
 - Text pairs are checked against WCAG 2.2 (4.5:1 for text, 3:1 for toolbar icons) in the build.
 - [The customizer](https://luminare-dev.github.io/lumen-chrome-theme/) (source:
@@ -69,7 +69,7 @@ from a token file:
 
 ```bash
 python3 generator/lumen_chrome.py my-tokens.json --out dist          # dark and light
-python3 generator/lumen_chrome.py my-tokens.json --mode dark --out dist/mine --pattern none
+python3 generator/lumen_chrome.py my-tokens.json --mode dark --out dist/mine
 ```
 
 See [docs/customize.md](docs/customize.md) for the colour mapping and the options.

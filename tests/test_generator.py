@@ -87,7 +87,7 @@ class PngTests(unittest.TestCase):
 
     def test_ntp_edges_are_plain_background(self):
         tokens, _ = lc.normalize(json.loads((lc.PRESETS / "luminare.json").read_text(encoding="utf-8")))
-        w, h, _, raw = decode_png(lc.ntp_image(tokens, "dark", "dots", SMALL))
+        w, h, _, raw = decode_png(lc.ntp_image(tokens, "dark", SMALL))
         base = bytes(lc.rgb(tokens["color"]["dark"]["canvas"]))
         for y in range(h):
             row = raw[y * w * 3:(y + 1) * w * 3]
@@ -184,11 +184,11 @@ class StoreTests(unittest.TestCase):
             self.assertLessEqual(len(texts["name"]), 75)
             self.assertLessEqual(len(texts["description"]), 132)
 
-    def test_only_texts_and_the_new_tab_image_differ(self):
+    def test_only_texts_differ(self):
         tokens, _ = lc.normalize(json.loads((lc.PRESETS / "aurora.json").read_text(encoding="utf-8")))
         plain = lc.build_files(tokens, "dark", lc.read_version())
         changed = {k for k, data in self.built.items() if data != plain.get(k)}
-        self.assertEqual(changed, {"manifest.json", "images/ntp_background.png",
+        self.assertEqual(changed, {"manifest.json",
                                    "_locales/en/messages.json", "_locales/de/messages.json"})
 
 

@@ -1,6 +1,6 @@
 """A small PNG writer (standard library only): 8-bit RGB or RGBA, no interlace.
 
-The theme images are flat colours, soft gradients and a dot pattern, so a plain zlib stream is
+The theme images are flat colours, and soft gradients, so a plain zlib stream is
 small enough and the build needs no imaging library. Output is deterministic: the same pixels
 give the same bytes.
 """

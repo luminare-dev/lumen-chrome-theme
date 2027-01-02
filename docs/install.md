@@ -43,7 +43,6 @@ delete the folder.
 ## Chrome Web Store
 
 Not listed yet; until then, load the folder as above. `python3 generator/store.py --out dist`
-builds the upload, `lumen-aurora-dark-store.zip`: the Aurora dark theme without the dots on the
-new tab page, with its name and description in English and German. The
+builds the upload, `lumen-aurora-dark-store.zip`: the Aurora dark theme with its name and description in English and German. The
 `themes` workflow builds it too and keeps screenshots of the whole browser window in
 `ntp-screenshots`.

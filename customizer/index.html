@@ -99,11 +99,6 @@ footer.page a { color: var(--accent); }
             <label for="name">Name</label>
             <input type="text" id="name" maxlength="60" autocomplete="off">
             <label class="check"><input type="checkbox" id="glow"> Accent light at the top of the new tab page</label>
-            <label for="pattern">New tab pattern</label>
-            <select id="pattern">
-                <option value="dots">Dot grid</option>
-                <option value="none">None</option>
-            </select>
             <label for="ntp-image">New tab image</label>
             <select id="ntp-image">
                 <option value="auto">Automatic (dark themes only)</option>
@@ -683,7 +678,7 @@ footer.page a { color: var(--accent); }
 
     /* Chrome treats any new tab image as a photo (white logo and titles, a dark scrim at the top):
        fine for dark themes, so light themes and plain backgrounds get no image. */
-    function defaultNtpImage(mode, pattern, tokens) { return mode === "dark" && (tokens.glow || pattern === "dots"); }
+    function defaultNtpImage(mode, tokens) { return mode === "dark" && tokens.glow; }
 
     root.LumenChrome = {
         ROLES: ROLES, MODES: MODES, ICON_SIZES: ICON_SIZES, normalize: normalize, rgb: rgb, hex: hex, mix: mix,
@@ -705,16 +700,14 @@ footer.page a { color: var(--accent); }
     var ROLE_LABELS = {
         canvas: "Page background", surfaceSunken: "Address field", surface: "Toolbar, active tab", surfaceRaised: "Raised parts",
         border: "Borders, light frame", text: "Text", textMuted: "Background tabs, icons", accent: "Accent",
-        accentSecondary: "Accent end", accentText: "Links", accentContrast: "Text on accent (icon)",
+        accentSecondary: "Accent end", accentText: "Links", accentContrast: "Text on accent",
         success: "Success", warning: "Warning", danger: "Danger", info: "Info", focus: "Focus"
     };
-    var USED = ["canvas", "surfaceSunken", "surface", "border", "text", "textMuted", "accent", "accentSecondary", "accentText", "accentContrast"];
+    var USED = ["canvas", "surfaceSunken", "surface", "border", "text", "textMuted", "accent", "accentSecondary", "accentText"];
 
     var doc = clone(DEFAULT);       /* the full token document: kept whole for export */
     var mode = "dark";
-    var pattern = "dots";
     var ntpChoice = "auto";
-    var patternTouched = false;
     var $ = function (id) { return document.getElementById(id); };
 
     function clone(v) { return JSON.parse(JSON.stringify(v)); }
@@ -738,7 +731,7 @@ footer.page a { color: var(--accent); }
     }
     function solidCanvas(colour) { var c = canvas(32, 128), g = c.getContext("2d"); g.fillStyle = css(colour); g.fillRect(0, 0, 32, 128); return c; }
 
-    function ntpCanvas(t, m, pat, w, h) {
+    function ntpCanvas(t, m, w, h) {
         var p = LC.palette(t, m), c = canvas(w, h), g = c.getContext("2d");
         g.fillStyle = css(p.canvas); g.fillRect(0, 0, w, h);
         if (t.glow) {
@@ -752,16 +745,6 @@ footer.page a { color: var(--accent); }
                 g.fillStyle = grad; g.beginPath(); g.arc(0, 0, l[2], 0, Math.PI * 2); g.fill();
                 g.restore();
             });
-        }
-        if (pat === "dots") {
-            var spacing = Math.max(8, Math.round(w / 90)), alpha = m === "dark" ? 0.14 : 0.10, bottom = 0.55 * h, edge = 0.08 * w;
-            for (var y = 0; y < bottom; y += spacing) {
-                for (var x = Math.floor(spacing / 2); x < w; x += spacing) {
-                    var a = alpha * (1 - y / bottom) * Math.min(1, x / edge, (w - 1 - x) / edge);
-                    if (a <= 0) continue;
-                    g.fillStyle = css(p.accentText, a); g.fillRect(x, y, 2, 2);
-                }
-            }
         }
         return c;
     }
@@ -808,7 +791,7 @@ footer.page a { color: var(--accent); }
         return new Blob(parts.concat(central, [new Uint8Array(end.buffer)]), { type: "application/zip" });
     }
 
-    function ntpOn(t, m) { return ntpChoice === "auto" ? LC.defaultNtpImage(m, pattern, t) : ntpChoice === "on"; }
+    function ntpOn(t, m) { return ntpChoice === "auto" ? LC.defaultNtpImage(m, t) : ntpChoice === "on"; }
 
     function buildFiles(t, m) {
         var colors = {};
@@ -822,7 +805,7 @@ footer.page a { color: var(--accent); }
             "images/frame_incognito_inactive.png": frameCanvas(colors.frame_incognito_inactive, d.accent, 0),
             "images/toolbar.png": solidCanvas(colors.toolbar)
         };
-        if (ntpOn(t, m)) jobs["images/ntp_background.png"] = ntpCanvas(t, m, pattern, 2560, 1440);
+        if (ntpOn(t, m)) jobs["images/ntp_background.png"] = ntpCanvas(t, m, 2560, 1440);
         var names = Object.keys(jobs);
         return Promise.all(names.map(function (n) { return toBytes(jobs[n]); })).then(function (bytes) {
             var files = { "manifest.json": new TextEncoder().encode(LC.manifestText(t, m, VERSION, ntpOn(t, m))) };
@@ -884,8 +867,6 @@ footer.page a { color: var(--accent); }
         $("mode-label").textContent = mode;
         $("name").value = (doc.meta && doc.meta.name) || "";
         $("glow").checked = t.glow;
-        if (!patternTouched) pattern = t.glow ? "dots" : "none";
-        $("pattern").value = pattern;
         document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); });
         var colors = {};
         LC.themeColors(t, mode).forEach(function (e) { colors[e[0]] = "rgb(" + e[1].join(",") + ")"; });
@@ -901,7 +882,7 @@ footer.page a { color: var(--accent); }
         var on = ntpOn(t, mode);
         $("browser").classList.toggle("has-image", on);
         ntpTimer = setTimeout(function () {
-            $("b-ntp").style.backgroundImage = on ? "url(" + ntpCanvas(t, mode, pattern, 1280, 720).toDataURL() + ")" : "none";
+            $("b-ntp").style.backgroundImage = on ? "url(" + ntpCanvas(t, mode, 1280, 720).toDataURL() + ")" : "none";
         }, 60);
         $("icon128").src = "data:image/png;base64," + ICONS[128];
         $("icon16").src = "data:image/png;base64," + ICONS[16];
@@ -918,7 +899,6 @@ footer.page a { color: var(--accent); }
     function load(newDoc, label) {
         var res = LC.normalize(newDoc, DEFAULT);
         doc = clone(newDoc && typeof newDoc === "object" && !Array.isArray(newDoc) ? newDoc : DEFAULT);
-        patternTouched = false;
         update(true);
         status(res.problems.length ? label + ": replaced invalid " + res.problems.join(", ") + " with defaults."
             : label + " loaded.");
@@ -934,7 +914,6 @@ footer.page a { color: var(--accent); }
     });
     $("name").addEventListener("input", function () { doc.meta = doc.meta || {}; doc.meta.name = this.value.replace(/[<>]/g, ""); });
     $("glow").addEventListener("change", function () { doc.layout = doc.layout || {}; doc.layout.backgroundGlow = this.checked; update(false); });
-    $("pattern").addEventListener("change", function () { pattern = this.value; patternTouched = true; update(false); });
     $("ntp-image").addEventListener("change", function () { ntpChoice = this.value; update(false); });
     $("dl-one").addEventListener("click", function () { download([mode]); });
     $("dl-both").addEventListener("click", function () { download(["dark", "light"]); });

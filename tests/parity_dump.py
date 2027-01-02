@@ -31,8 +31,7 @@ def main() -> None:
             for image in (True, False):
                 out["manifests"][f"{name}/{mode}/{int(image)}"] = lc.manifest_bytes(
                     lc.build_manifest(tokens, mode, "1.2.3", image)).decode()
-            for pattern in lc.PATTERNS:
-                out["defaults"][f"{name}/{mode}/{pattern}"] = lc.default_ntp_image(mode, pattern, tokens)
+            out["defaults"][f"{name}/{mode}"] = lc.default_ntp_image(mode, tokens)
     json.dump(out, sys.stdout, ensure_ascii=False)
 
 

@@ -35,7 +35,6 @@ MODES = ("dark", "light")
 ROLES = ["canvas", "surfaceSunken", "surface", "surfaceRaised", "border", "text", "textMuted", "accent",
          "accentSecondary", "accentText", "accentContrast", "success", "warning", "danger", "info", "focus"]
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
-PATTERNS = ("dots", "none")
 NTP_SIZE = (2560, 1440)
 FRAME_SIZE = (32, 128)
 ICON_SIZES = (16, 32, 48, 128)
@@ -260,19 +259,14 @@ def glows(w: int, h: int, tokens: dict, mode: str) -> list[tuple[float, float, f
     ]
 
 
-def ntp_image(tokens: dict, mode: str, pattern: str = "dots", size: tuple[int, int] = NTP_SIZE) -> bytes:
-    """New tab page: the canvas colour with the Lumen light at the top and an optional dot grid.
+def ntp_image(tokens: dict, mode: str, size: tuple[int, int] = NTP_SIZE) -> bytes:
+    """New tab page: the canvas colour with the Lumen light at the top.
     Every edge pixel is the plain ntp_background colour, so a wider window shows no seam."""
     w, h = size
     p = {k: rgb(v) for k, v in tokens["color"][mode].items()}
     base = p["canvas"]
     base_row = bytes(base) * w
     lights = glows(w, h, tokens, mode) if tokens.get("glow", True) else []
-    spacing = max(8, round(w / 90))
-    dot_alpha = (0.14 if mode == "dark" else 0.10) if pattern == "dots" else 0.0
-    dot_colour = p["accentText"]
-    dot_bottom = 0.55 * h
-    edge = 0.08 * w
     rows = []
     for y in range(h):
         spans = []
@@ -281,8 +275,7 @@ def ntp_image(tokens: dict, mode: str, pattern: str = "dots", size: tuple[int, i
             if dy * dy < 1:
                 half = rx * math.sqrt(1 - dy * dy)
                 spans.append((max(0, int(cx - half)), min(w, int(cx + half) + 1), cx, rx, dy * dy, colour, alpha))
-        on_dot_row = dot_alpha > 0 and y < dot_bottom and y % spacing in (0, 1)
-        if not spans and not on_dot_row:
+        if not spans:
             rows.append(base_row)
             continue
         row = bytearray(base_row)
@@ -301,23 +294,6 @@ def ntp_image(tokens: dict, mode: str, pattern: str = "dots", size: tuple[int, i
                 c[0] += (colour[0] - c[0]) * a
                 c[1] += (colour[1] - c[1]) * a
                 c[2] += (colour[2] - c[2]) * a
-        if on_dot_row:
-            fade_y = 1 - y / dot_bottom
-            for x in range(spacing // 2, w, spacing):
-                fade_x = min(1.0, x / edge, (w - 1 - x) / edge)
-                a = dot_alpha * fade_y * fade_x
-                if a <= 0:
-                    continue
-                for xx in (x, x + 1):
-                    if xx >= w:
-                        continue
-                    c = touched.get(xx)
-                    if c is None:
-                        c = [float(base[0]), float(base[1]), float(base[2])]
-                        touched[xx] = c
-                    c[0] += (dot_colour[0] - c[0]) * a
-                    c[1] += (dot_colour[1] - c[1]) * a
-                    c[2] += (dot_colour[2] - c[2]) * a
         bayer = BAYER4[y % 4]
         for x, c in touched.items():
             dither = (bayer[x % 4] + 0.5) / 16 - 0.5
@@ -333,24 +309,17 @@ def ntp_image(tokens: dict, mode: str, pattern: str = "dots", size: tuple[int, i
 # Packages
 # ------------------------------------------------------------------------------------------
 
-def default_ntp_image(mode: str, pattern: str, tokens: dict) -> bool:
+def default_ntp_image(mode: str, tokens: dict) -> bool:
     """Chrome treats any new tab image as a photo: white logo, white shortcut titles and a dark
     scrim at the top. That suits the dark themes; light themes and plain backgrounds skip it."""
-    return mode == "dark" and (tokens.get("glow", True) or pattern == "dots")
+    return mode == "dark" and tokens.get("glow", True)
 
 
-def default_pattern(tokens: dict) -> str:
-    return "dots" if tokens.get("glow", True) else "none"
-
-
-def build_files(tokens: dict, mode: str, version: str, pattern: str | None = None,
+def build_files(tokens: dict, mode: str, version: str,
                 ntp_size: tuple[int, int] = NTP_SIZE, ntp_image_on: bool | None = None) -> dict[str, bytes]:
     """Every file of one theme package, by its path inside the package."""
-    pattern = pattern or default_pattern(tokens)
-    if pattern not in PATTERNS:
-        raise ValueError(f"pattern must be one of {', '.join(PATTERNS)}")
     if ntp_image_on is None:
-        ntp_image_on = default_ntp_image(mode, pattern, tokens)
+        ntp_image_on = default_ntp_image(mode, tokens)
     colors = theme_colors(tokens, mode)
     p = {k: rgb(v) for k, v in tokens["color"][mode].items()}
     d = {k: rgb(v) for k, v in tokens["color"]["dark"].items()}
@@ -364,7 +333,7 @@ def build_files(tokens: dict, mode: str, version: str, pattern: str | None = Non
         "images/toolbar.png": png.solid(*FRAME_SIZE, colors["toolbar"]),
     }
     if ntp_image_on:
-        files["images/ntp_background.png"] = ntp_image(tokens, mode, pattern, ntp_size)
+        files["images/ntp_background.png"] = ntp_image(tokens, mode, ntp_size)
     for s in ICON_SIZES:
         files[f"icons/icon{s}.png"] = (ICONS / f"icon{s}.png").read_bytes()
     return files
@@ -405,9 +374,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", choices=MODES, help="dark or light (default: both)")
     ap.add_argument("--all", action="store_true", help="every preset in presets/, both modes")
     ap.add_argument("--out", required=True, help="output folder")
-    ap.add_argument("--pattern", choices=PATTERNS, help="NTP pattern (default: dots when the glow is on)")
     ap.add_argument("--ntp-image", choices=("auto", "on", "off"), default="auto",
-                    help="new tab background image (auto: dark themes with the light or the dots)")
+                    help="new tab background image (auto: dark themes with the light)")
     ap.add_argument("--no-zip", action="store_true", help="write folders only")
     ap.add_argument("--ntp-size", default=f"{NTP_SIZE[0]}x{NTP_SIZE[1]}", help="NTP image size, WxH")
     args = ap.parse_args(argv)
@@ -439,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     for slug, tokens in jobs:
         for mode in ([args.mode] if args.mode else MODES):
             image = None if args.ntp_image == "auto" else args.ntp_image == "on"
-            files = build_files(tokens, mode, version, args.pattern, (w, h), image)
+            files = build_files(tokens, mode, version, (w, h), image)
             name = f"lumen-{slug}-{mode}"
             folder = out / name if (args.all or not args.mode) else out
             write_dir(files, folder)
