@@ -798,6 +798,7 @@ footer.page a { color: var(--accent); }
         LC.themeColors(t, m).forEach(function (e) { colors[e[0]] = e[1]; });
         var p = LC.palette(t, m), d = LC.palette(t, "dark");
         var strong = m === "dark" ? 0.10 : 0.06, on = t.glow ? 1 : 0;
+        var ntp = ntpOn(t, m);
         var jobs = {
             "images/frame.png": frameCanvas(colors.frame, p.accent, strong * on),
             "images/frame_inactive.png": frameCanvas(colors.frame_inactive, p.accent, strong / 2 * on),
@@ -805,10 +806,10 @@ footer.page a { color: var(--accent); }
             "images/frame_incognito_inactive.png": frameCanvas(colors.frame_incognito_inactive, d.accent, 0),
             "images/toolbar.png": solidCanvas(colors.toolbar)
         };
-        if (ntpOn(t, m)) jobs["images/ntp_background.png"] = ntpCanvas(t, m, 2560, 1440);
+        if (ntp) jobs["images/ntp_background.png"] = ntpCanvas(t, m, 2560, 1440);
         var names = Object.keys(jobs);
         return Promise.all(names.map(function (n) { return toBytes(jobs[n]); })).then(function (bytes) {
-            var files = { "manifest.json": new TextEncoder().encode(LC.manifestText(t, m, VERSION, ntpOn(t, m))) };
+            var files = { "manifest.json": new TextEncoder().encode(LC.manifestText(t, m, VERSION, ntp)) };
             names.forEach(function (n, i) { files[n] = bytes[i]; });
             LC.ICON_SIZES.forEach(function (s) { files["icons/icon" + s + ".png"] = Uint8Array.from(atob(ICONS[s]), function (c) { return c.charCodeAt(0); }); });
             return files;
