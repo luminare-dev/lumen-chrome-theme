@@ -66,7 +66,7 @@ The token schema is documented in lumen-hydrodactyl-theme (`docs/tokens.md`). Th
 Images: the frame PNGs carry a faint accent light at the top, the toolbar PNG is the toolbar
 colour, and the new tab PNG is `canvas` with two lights (`accent`, `accentSecondary`) and the dot
 grid in `accentText`. Its edges are the plain background, so wider windows show no seam. The
-icon is a rounded square in the accent gradient with a ring in `accentContrast`.
+icon is the blue waves from `generator/icons/`, the same in every theme.
 
 `theme.tints.buttons` is the icon colour as HSL; the other tints are `-1` (no change), because
 every frame has its own colour and image. `ntp_logo_alternate` is 1 in dark themes.

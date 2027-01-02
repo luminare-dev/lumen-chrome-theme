@@ -96,12 +96,11 @@ class PngTests(unittest.TestCase):
         self.assertEqual(raw[-w * 3:], base * w, "bottom row")
         self.assertNotEqual(raw[:w * 3], base * w, "the light shows at the top")
 
-    def test_icon_is_rgba_with_transparent_corner(self):
-        tokens, _ = lc.normalize({})
-        w, h, ch, raw = decode_png(lc.icon_image(tokens, "dark", 48))
-        self.assertEqual((w, h, ch), (48, 48, 4))
-        self.assertEqual(raw[3], 0)
-        self.assertEqual(raw[(24 * 48 + 24) * 4 + 3], 255)
+    def test_every_theme_has_the_same_icon(self):
+        for size in lc.ICON_SIZES:
+            w, h, ch, raw = decode_png((lc.ICONS / f"icon{size}.png").read_bytes())
+            self.assertEqual((w, h, ch), (size, size, 4))
+            self.assertEqual(raw[3], 0)
 
 
 class PackageTests(unittest.TestCase):
@@ -185,13 +184,12 @@ class StoreTests(unittest.TestCase):
             self.assertLessEqual(len(texts["name"]), 75)
             self.assertLessEqual(len(texts["description"]), 132)
 
-    def test_only_texts_icons_and_the_new_tab_image_differ(self):
+    def test_only_texts_and_the_new_tab_image_differ(self):
         tokens, _ = lc.normalize(json.loads((lc.PRESETS / "aurora.json").read_text(encoding="utf-8")))
         plain = lc.build_files(tokens, "dark", lc.read_version())
         changed = {k for k, data in self.built.items() if data != plain.get(k)}
         self.assertEqual(changed, {"manifest.json", "images/ntp_background.png",
-                                   "_locales/en/messages.json", "_locales/de/messages.json",
-                                   *(f"icons/icon{s}.png" for s in lc.ICON_SIZES)})
+                                   "_locales/en/messages.json", "_locales/de/messages.json"})
 
 
 class CustomizerTests(unittest.TestCase):

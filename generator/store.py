@@ -3,9 +3,7 @@
 
     python3 generator/store.py --out dist       # dist/lumen-aurora-dark-store(.zip)
 
-It differs from the normal package in these files: the new tab image has no dots, the icons come
-from store-icon/ (icon.svg is the source; the 128 px file has the 16 px clear border the store
-asks for), and the manifest takes its name and description from _locales (English and German,
+It differs from the normal package in these files: the new tab image has no dots, and the manifest takes its name and description from _locales (English and German,
 so the store offers a listing in both). Standard library only.
 """
 
@@ -34,7 +32,6 @@ TEXTS = {
         "description": "Dunkelviolettes Design mit weichem Licht in Violett und Mint auf der Seite „Neuer Tab“.",
     },
 }
-ICONS = Path(__file__).resolve().parent / "store-icon"
 
 
 def build_files(version: str) -> dict[str, bytes]:
@@ -47,8 +44,6 @@ def build_files(version: str) -> dict[str, bytes]:
     manifest["description"] = "__MSG_description__"
     manifest["default_locale"] = "en"
     files["manifest.json"] = lc.manifest_bytes(manifest)
-    for size in lc.ICON_SIZES:
-        files[f"icons/icon{size}.png"] = (ICONS / f"icon{size}.png").read_bytes()
     for locale, texts in TEXTS.items():
         messages = {key: {"message": text} for key, text in texts.items()}
         files[f"_locales/{locale}/messages.json"] = (

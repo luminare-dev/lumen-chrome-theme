@@ -12,7 +12,7 @@ repository. No permission is granted to use them, except as required for
 reasonable and customary use in describing the origin of the work and
 reproducing the content of this NOTICE file. The generated themes contain no
 Luminare logo; their icon is a plain shape in the theme's accent colours, or
-the wave icon in generator/store-icon/, which is under MIT like the code.
+the wave icon in generator/icons/, which is under MIT like the code.
 
 The images in docs/brand/ contain text set in the Sora typeface, converted to
 outlines. Sora is Copyright 2019 The Sora Project Authors and is licensed

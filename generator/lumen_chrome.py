@@ -39,6 +39,8 @@ PATTERNS = ("dots", "none")
 NTP_SIZE = (2560, 1440)
 FRAME_SIZE = (32, 128)
 ICON_SIZES = (16, 32, 48, 128)
+# The theme icon, the same for every preset and mode; icon.svg there is the source.
+ICONS = Path(__file__).resolve().parent / "icons"
 ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 
 
@@ -327,40 +329,6 @@ def ntp_image(tokens: dict, mode: str, pattern: str = "dots", size: tuple[int, i
     return png.encode(w, h, rows)
 
 
-def icon_image(tokens: dict, mode: str, size: int) -> bytes:
-    """The theme icon: a rounded square with the accent gradient and a light ring (no logo)."""
-    p = {k: rgb(v) for k, v in tokens["color"][mode].items()}
-    a, b, fg = p["accent"], p["accentSecondary"], p["accentContrast"]
-    ss = 4
-    radius = 0.22 * size
-    ring_r, ring_w = 0.25 * size, 0.09 * size
-    centre = size / 2
-    rows = []
-    for y in range(size):
-        row = bytearray()
-        for x in range(size):
-            cover = 0
-            ring = 0
-            for sy in range(ss):
-                for sx in range(ss):
-                    px = x + (sx + 0.5) / ss
-                    py = y + (sy + 0.5) / ss
-                    qx = max(radius - px, 0, px - (size - radius))
-                    qy = max(radius - py, 0, py - (size - radius))
-                    if qx * qx + qy * qy <= radius * radius:
-                        cover += 1
-                        d = math.hypot(px - centre, py - centre)
-                        if abs(d - ring_r) <= ring_w / 2 or d <= ring_w * 0.55:
-                            ring += 1
-            n = ss * ss
-            t = (x + y) / (2 * size)
-            fill = mix(a, b, t)
-            colour = mix(fill, fg, ring / cover) if cover else (0, 0, 0)
-            row += bytes(colour) + bytes([round(255 * cover / n)])
-        rows.append(bytes(row))
-    return png.encode(size, size, rows, alpha=True)
-
-
 # ------------------------------------------------------------------------------------------
 # Packages
 # ------------------------------------------------------------------------------------------
@@ -398,7 +366,7 @@ def build_files(tokens: dict, mode: str, version: str, pattern: str | None = Non
     if ntp_image_on:
         files["images/ntp_background.png"] = ntp_image(tokens, mode, pattern, ntp_size)
     for s in ICON_SIZES:
-        files[f"icons/icon{s}.png"] = icon_image(tokens, mode, s)
+        files[f"icons/icon{s}.png"] = (ICONS / f"icon{s}.png").read_bytes()
     return files
 
 
